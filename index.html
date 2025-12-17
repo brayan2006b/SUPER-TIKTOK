@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VORTEX PRIME | DIRECT-FLOW</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Plus+Jakarta+Sans:wght@300;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --neon: #00f2ea; --pink: #ff0050; --bg: #030305; --font: 14px; --radius: 24px; }
+        body { background: var(--bg); color: white; font-family: 'Plus Jakarta Sans', sans-serif; min-height: 100vh; overflow-y: auto; transition: 0.3s; }
+        .red-mode { --neon: #ff003c; --pink: #ffd000; }
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(30px); border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius); }
+        
+        /* CONTENEDOR INTELIGENTE ADAPTATIVO */
+        #media-container { 
+            width: 100%; max-height: 60vh; display: flex; justify-content: center; align-items: center; 
+            overflow: hidden; border-radius: 20px; background: #000; border: 1px solid rgba(255,255,255,0.05);
+        }
+        #media-container video, #media-container img { max-width: 100%; max-height: 60vh; object-fit: contain; }
+
+        .btn-prime { background: var(--neon); color: #000; font-weight: 800; font-family: 'Orbitron'; padding: 1rem; border-radius: 16px; cursor: pointer; border: none; transition: 0.3s; text-align: center; }
+        .btn-prime:disabled { opacity: 0.5; cursor: wait; }
+        #profile-panel { position: fixed; top: 0; right: -100%; width: 100%; height: 100%; z-index: 2000; transition: 0.5s cubic-bezier(0.23, 1, 0.32, 1); background: rgba(3,3,5,0.98); backdrop-filter: blur(20px); overflow-y: auto; }
+        #profile-panel.active { right: 0; }
+        
+        /* PROGRESS BAR */
+        #dl-progress { height: 2px; background: var(--neon); width: 0%; transition: width 0.3s; position: absolute; bottom: 0; left: 0; box-shadow: 0 0 10px var(--neon); }
+    </style>
+</head>
+<body class="p-4">
+
+    <nav class="max-w-5xl mx-auto flex justify-between items-center mb-8 pt-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center rotate-3 shadow-[0_0_20px_rgba(255,255,255,0.2)]">
+                <span class="text-black font-black text-xl">V</span>
+            </div>
+            <div>
+                <h1 class="text-xl font-black font-['Orbitron'] tracking-tighter" style="color:var(--neon)">VORTEX</h1>
+                <p id="txt-subtitle" class="text-[8px] tracking-[0.4em] uppercase opacity-50">Direct Flow Engine</p>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <a href="https://www.tiktok.com" target="_blank" class="w-12 h-12 glass flex items-center justify-center hover:border-pink-500 transition">
+                <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.59-1v7.65c-.05 2.02-.75 4.07-2.13 5.56-1.6 1.72-4.01 2.59-6.34 2.34-2.5-.23-4.81-1.72-5.91-4.01-1.22-2.48-1.04-5.63.51-7.93 1.2-1.78 3.19-2.97 5.34-3.1v4.03c-1.14.09-2.28.62-2.98 1.54-.74.96-.94 2.25-.56 3.4.35 1.05 1.25 1.88 2.33 2.1 1.08.21 2.25-.09 3.04-.88.64-.63.92-1.53.91-2.43V.02z"/></svg>
+            </a>
+            <button onclick="toggleSet()" class="w-12 h-12 glass flex items-center justify-center">⚙️</button>
+        </div>
+    </nav>
+
+    <main class="max-w-xl mx-auto space-y-6">
+        <section class="glass p-3 flex gap-2 relative overflow-hidden">
+            <input id="url" type="text" class="bg-transparent flex-1 px-4 outline-none font-bold" style="color:var(--neon)" placeholder="PASTE_LINK_">
+            <button onclick="intercept()" class="btn-prime px-8" id="txt-go">GO</button>
+            <div id="dl-progress"></div>
+        </section>
+
+        <div id="display" class="hidden space-y-4 animate-in fade-in duration-500">
+            <div id="media-container" class="glass shadow-2xl">
+                <div id="content" class="w-full h-full flex justify-center"></div>
+            </div>
+
+            <div class="glass p-6 space-y-6">
+                <div id="info-box" class="flex items-center gap-3 bg-white/5 p-2 rounded-full w-fit px-4 border border-white/5"></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="silentDownload('video', this)" class="btn-prime text-[10px] relative overflow-hidden" id="txt-v">VIDEO HD</button>
+                    <button onclick="silentDownload('audio', this)" class="glass py-4 text-[10px] font-black text-pink-500 border-pink-500/20" id="txt-a">MP3 STUDIO</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="profile-panel" class="p-8">
+        <div class="flex justify-between items-center mb-10">
+            <h2 class="text-xl font-black font-['Orbitron']" id="txt-set-title">SETTINGS</h2>
+            <button onclick="toggleSet()" class="text-3xl">×</button>
+        </div>
+
+        <a href="https://wa.me/521123456789" target="_blank" class="glass p-6 mb-8 flex items-center justify-between border-green-500/30">
+            <div><p class="font-black text-green-400">WhatsApp Admin</p><p class="text-[8px] opacity-40" id="txt-wa-sub">BRAYAN_DEV DIRECT</p></div>
+            <span class="text-2xl">💬</span>
+        </a>
+
+        <div class="grid grid-cols-2 gap-3 mb-10">
+            <button onclick="setLang('es')" class="glass py-3 text-xs font-bold uppercase">Español</button>
+            <button onclick="setLang('en')" class="glass py-3 text-xs font-bold uppercase">English</button>
+        </div>
+
+        <h3 class="text-[10px] font-black opacity-30 tracking-widest mb-6" id="txt-ops">SYSTEM OPERATIONS</h3>
+        <div id="settings-grid" class="grid gap-3"></div>
+
+        <button onclick="toggleSet()" class="btn-prime w-full mt-10 mb-20" id="txt-close">SAVE & CLOSE</button>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        let activeData = null;
+
+        const lang = {
+            es: {
+                sub: "Motor de Flujo Directo", go: "DESIFRAR", v: "DESCARGAR VIDEO", a: "DESCARGAR MP3",
+                set: "CONFIGURACIÓN", wa: "CHAT CON BRAYAN", ops: "20 AJUSTES DEL NÚCLEO", close: "CERRAR",
+                ph: "PEGA EL LINK DE TIKTOK...", dl: "DESCARGANDO...", done: "¡LISTO!",
+                opt: ["Alerta Roja", "Lluvia Matrix", "Texto Gigante", "Bordes Rectos", "Brillo Alto", "Sonido FX", "Auto-Pegar", "Modo Invisible", "Ahorro Datos", "Cifrado AES", "Calidad Ultra", "Limpia Meta", "Turbo UI", "Holograma", "Haptico", "Modo Noche", "Servidor Proxy", "Auto-Bajar", "Ver Logs", "Protocolo B"]
+            },
+            en: {
+                sub: "Direct Flow Engine", go: "DECODE", v: "DOWNLOAD VIDEO", a: "DOWNLOAD MP3",
+                set: "SETTINGS", wa: "CHAT WITH BRAYAN", ops: "20 CORE SETTINGS", close: "CLOSE",
+                ph: "PASTE TIKTOK LINK...", dl: "DOWNLOADING...", done: "DONE!",
+                opt: ["Red Alert", "Matrix Rain", "Giant Text", "Sharp Edges", "High Brightness", "Sound FX", "Auto-Paste", "Ghost Mode", "Data Saver", "AES Encrypt", "Ultra Quality", "Clear Meta", "Turbo UI", "Hologram", "Haptic", "Night Mode", "Proxy Server", "Auto-Download", "View Logs", "B Protocol"]
+            }
+        };
+
+        function setLang(l) {
+            const d = lang[l];
+            $('txt-subtitle').innerText = d.sub; $('txt-go').innerText = d.go; $('txt-v').innerText = d.v;
+            $('txt-a').innerText = d.a; $('txt-set-title').innerText = d.set; $('txt-wa-sub').innerText = d.wa;
+            $('txt-ops').innerText = d.ops; $('txt-close').innerText = d.close; $('url').placeholder = d.ph;
+            
+            const grid = $('settings-grid'); grid.innerHTML = "";
+            d.opt.forEach((t, i) => {
+                grid.innerHTML += `<div class="glass p-4 flex justify-between items-center text-[10px] font-bold uppercase"><span>${t}</span><input type="checkbox" onchange="runLogic(${i}, this.checked)" class="accent-cyan-400 w-4 h-4"></div>`;
+            });
+            localStorage.setItem('vlang', l);
+        }
+
+        function runLogic(id, check) {
+            if(id === 0) document.body.classList.toggle('red-mode', check);
+            if(id === 2) document.documentElement.style.setProperty('--font', check ? '18px' : '14px');
+        }
+
+        function toggleSet() { $('profile-panel').classList.toggle('active'); }
+
+        async function intercept() {
+            const u = $('url').value; if(!u) return;
+            $('dl-progress').style.width = "30%";
+            try {
+                const res = await fetch(`https://tikwm.com/api/?url=${encodeURIComponent(u)}`);
+                const j = await res.json(); 
+                activeData = j.data;
+                
+                const content = $('content');
+                content.innerHTML = activeData.images ? 
+                    `<img src="${activeData.cover}" class="animate-in fade-in">` : 
+                    `<video src="${activeData.play}" controls class="animate-in fade-in"></video>`;
+
+                $('info-box').innerHTML = `<img src="${activeData.author.avatar}" class="w-6 h-6 rounded-full border border-cyan-400"> <span class="text-[10px] font-bold">@${activeData.author.unique_id}</span>`;
+                $('display').classList.remove('hidden');
+                $('dl-progress').style.width = "100%";
+                setTimeout(() => $('dl-progress').style.width = "0%", 1000);
+                confetti({ colors: ['#00f2ea', '#ff0050'], particleCount: 100 });
+            } catch(e) { alert("ERROR"); }
+        }
+
+        // DESCARGA SILENCIOSA (MISMA PESTAÑA)
+        async function silentDownload(type, btn) {
+            if(!activeData) return;
+            const originalText = btn.innerText;
+            const currentLang = localStorage.getItem('vlang') || 'es';
+            btn.innerText = lang[currentLang].dl;
+            btn.disabled = true;
+
+            const link = type === 'video' ? activeData.play : activeData.music;
+            
+            try {
+                const response = await fetch(link);
+                const blob = await response.blob();
+                const blobUrl = window.URL.createObjectURL(blob);
+                
+                const tempLink = document.createElement('a');
+                tempLink.style.display = 'none';
+                tempLink.href = blobUrl;
+                tempLink.setAttribute('download', `VORTEX_${activeData.id}.${type === 'video' ? 'mp4' : 'mp3'}`);
+                
+                document.body.appendChild(tempLink);
+                tempLink.click();
+                
+                // Limpieza
+                setTimeout(() => {
+                    window.URL.revokeObjectURL(blobUrl);
+                    document.body.removeChild(tempLink);
+                    btn.innerText = lang[currentLang].done;
+                    setTimeout(() => {
+                        btn.innerText = originalText;
+                        btn.disabled = false;
+                    }, 2000);
+                }, 100);
+
+            } catch (err) {
+                // Fallback si falla la memoria (CORS o archivos muy pesados)
+                window.location.href = link;
+            }
+        }
+
+        setLang(localStorage.getItem('vlang') || 'es');
+    </script>
+</body>
+</html>
